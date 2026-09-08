@@ -43,7 +43,7 @@ Panel {
   // User-owned display-name mappings, persisted outside /etc/wireguard.
   property var profileAliases: ({})
   readonly property string aliasesPath:
-    StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/wg-omarchy-profiles.json"
+    StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/wg-omarchy-profiles.json"
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -76,13 +76,22 @@ Panel {
   Process {
     id: discoveryProc
     property string secret: ""
+    property var discoveredProfiles: []
     stdinEnabled: true
 
     command: [
-      "sh",
-      "-c",
-      "read -r p && printf '%s\\n' \"$p\" | sudo -S find /etc/wireguard " +
-      "-maxdepth 1 -type f -name '*.conf' -printf '%f\\n'"
+      "sudo",
+      "-S",
+      "find",
+      "/etc/wireguard",
+      "-maxdepth",
+      "1",
+      "-type",
+      "f",
+      "-name",
+      "*.conf",
+      "-printf",
+      "%f\\n"
     ]
 
     onStarted: {
@@ -95,8 +104,12 @@ Panel {
       root.busy = false
 
       if (code === 0) {
+        root.profiles = discoveryProc.discoveredProfiles
+        root.discoveryComplete = true
         root.errorText = ""
         root.showingPrompt = false
+        discoveryProc.discoveredProfiles = []
+        statusProbe.running = true
       } else {
         root.errorText = "Discovery failed"
         root.showingPrompt = true
@@ -135,9 +148,7 @@ Panel {
           return a.interface.localeCompare(b.interface)
         })
 
-        root.profiles = discovered
-        root.discoveryComplete = true
-        statusProbe.running = true
+        discoveryProc.discoveredProfiles = discovered
       }
     }
   }
