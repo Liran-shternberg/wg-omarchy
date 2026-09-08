@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import QtCore
 import qs.Commons
 import qs.Ui
 
@@ -31,10 +32,18 @@ Panel {
   property string pendingProfile: ""
   property string pendingAction: ""
 
+  property string editingProfile: ""
+  property string editingName: ""
+
   property bool showingPrompt: false
   property string passwordText: ""
   property bool busy: false
   property string errorText: ""
+
+  // User-owned display-name mappings, persisted outside /etc/wireguard.
+  property var profileAliases: ({})
+  readonly property string aliasesPath:
+    StandardPaths.writableLocation(StandardPaths.AppConfigLocation) + "/wg-omarchy-profiles.json"
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -42,6 +51,17 @@ Panel {
   Component.onCompleted: statusProbe.running = true
 
   onOpenedChanged: if (!opened) root.passwordText = ""
+
+  FileView {
+    id: aliasesFile
+    path: root.aliasesPath
+    preload: true
+    watchChanges: true
+    printErrors: false
+
+    onLoaded: root.loadAliases()
+    onFileChanged: root.loadAliases()
+  }
 
   Timer {
     id: poll
@@ -106,7 +126,7 @@ Panel {
 
           discovered.push({
             "interface": iface,
-            "name": iface,
+            "name": root.profileAliases[iface] || iface,
             "active": false
           })
         }
@@ -179,6 +199,63 @@ Panel {
     interval: 1500
     repeat: false
     onTriggered: statusProbe.running = true
+  }
+
+  function applyAlias() {
+    var iface = root.editingProfile
+    var name = root.editingName.trim()
+
+    if (iface.length === 0)
+      return
+
+    var aliases = Object.assign({}, root.profileAliases)
+
+    if (name.length === 0 || name === iface)
+      delete aliases[iface]
+    else
+      aliases[iface] = name
+
+    root.profileAliases = aliases
+    root.saveAliases()
+
+    var updated = []
+    for (var i = 0; i < root.profiles.length; ++i) {
+      var profile = root.profiles[i]
+      updated.push({
+        "interface": profile.interface,
+        "name": aliases[profile.interface] || profile.interface,
+        "active": profile.active
+      })
+    }
+
+    root.profiles = updated
+    root.editingProfile = ""
+    root.editingName = ""
+  }
+
+  function saveAliases() {
+    aliasesFile.atomicWrites = true
+    aliasesFile.setText(JSON.stringify(root.profileAliases, null, 2) + "\n")
+  }
+
+  function loadAliases() {
+    try {
+      var raw = aliasesFile.text().trim()
+
+      if (raw.length === 0) {
+        root.profileAliases = ({})
+        return
+      }
+
+      var parsed = JSON.parse(raw)
+
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+        root.profileAliases = parsed
+      else
+        root.profileAliases = ({})
+    } catch (e) {
+      root.profileAliases = ({})
+    }
   }
 
   function beginPrompt(operation) {
@@ -322,17 +399,74 @@ Panel {
       Repeater {
         model: root.profiles
 
-        Button {
+        Row {
           width: parent.width
+          spacing: Style.space(8)
 
-          text: modelData.name + (modelData.active ? "  ON" : "  OFF")
-          accent: modelData.active ? Color.accent : root.barForeground
+          Button {
+            width: parent.width - editButton.width - parent.spacing
+
+            text: modelData.name + (modelData.active ? "  ON" : "  OFF")
+            accent: modelData.active ? Color.accent : root.barForeground
+            bordered: true
+
+            onClicked: {
+              root.pendingProfile = modelData.interface
+              root.pendingAction = modelData.active ? "down" : "up"
+              root.beginPrompt("toggle")
+            }
+          }
+
+          Button {
+            id: editButton
+            text: "✎"
+            bordered: true
+
+            onClicked: {
+              root.editingProfile = modelData.interface
+              root.editingName = modelData.name
+            }
+          }
+        }
+      }
+
+      Row {
+        width: parent.width
+        visible: root.editingProfile.length > 0
+        spacing: Style.space(8)
+
+        TextField {
+          id: aliasField
+          width: parent.width - saveAliasButton.width - cancelAliasButton.width - parent.spacing * 2
+          placeholderText: "Friendly name"
+          text: root.editingName
+
+          onTextChanged: {
+            if (visible && text !== root.editingName)
+              root.editingName = text
+          }
+
+          onAccepted: root.applyAlias()
+        }
+
+        Button {
+          id: saveAliasButton
+          text: "Save"
           bordered: true
+          horizontalPadding: Style.space(8)
+
+          onClicked: root.applyAlias()
+        }
+
+        Button {
+          id: cancelAliasButton
+          text: "Cancel"
+          bordered: true
+          horizontalPadding: Style.space(8)
 
           onClicked: {
-            root.pendingProfile = modelData.interface
-            root.pendingAction = modelData.active ? "down" : "up"
-            root.beginPrompt("toggle")
+            root.editingProfile = ""
+            root.editingName = ""
           }
         }
       }
