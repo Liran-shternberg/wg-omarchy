@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "wg-omarchy",
   "name": "WireGuard VPN",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "Liran",
-  "description": "WireGuard VPN toggle for the Omarchy bar",
+  "description": "Toggle a WireGuard tunnel from the Omarchy bar, with an inline sudo prompt.",
+  "license": "MIT",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "Widget.qml" },
   "barWidget": {

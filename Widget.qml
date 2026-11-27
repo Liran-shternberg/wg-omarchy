@@ -13,6 +13,7 @@ Panel {
   property string passwordText: ""
   property bool busy: false
   property string errorText: ""
+  readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -132,7 +133,7 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
             text: "󰷖"
             color: root.barForeground
-            font.family: root.bar.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: Style.font.display
           }
 
@@ -141,7 +142,7 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
             text: "VPN"
             color: root.barForeground
-            font.family: root.bar.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: Style.font.heading
           }
         }
@@ -160,14 +161,14 @@ Panel {
             text: "Status"
             color: root.barForeground
             opacity: 0.6
-            font.family: root.bar.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: Style.font.body
           }
 
           Text {
             text: root.vpnOn ? "ON" : "OFF"
             color: root.vpnOn ? Color.accent : root.barForeground
-            font.family: root.bar.fontFamily
+            font.family: root.fontFamily
             font.pixelSize: Style.font.body
           }
         }
