@@ -2,16 +2,71 @@
   "schemaVersion": 1,
   "id": "wg-omarchy",
   "name": "WireGuard VPN",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "author": "Liran",
-  "description": "Toggle a WireGuard tunnel from the Omarchy bar, with an inline sudo prompt.",
+  "description": "Toggle a WireGuard tunnel from the Omarchy bar, with live traffic statistics, the tunnel address, and an inline sudo prompt.",
   "license": "MIT",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "Widget.qml" },
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
   "barWidget": {
     "displayName": "WireGuard",
     "category": "Network",
     "allowMultiple": false,
-    "defaultSection": "right"
+    "defaultSection": "right",
+    "defaults": {
+      "interface": "wg0",
+      "refreshIntervalSec": 5,
+      "showPublicIp": true,
+      "showSparkline": true,
+      "units": "bytes"
+    },
+    "schema": [
+      {
+        "key": "interface",
+        "type": "string",
+        "label": "Interface name",
+        "description": "WireGuard interface to toggle and measure, matching /etc/wireguard/<name>.conf.",
+        "default": "wg0"
+      },
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "description": "How often the bar checks the tunnel while the panel is closed. The panel itself samples once per second.",
+        "min": 2,
+        "max": 60,
+        "step": 1,
+        "default": 5
+      },
+      {
+        "key": "showPublicIp",
+        "type": "boolean",
+        "label": "Show exit IP",
+        "description": "Look up the public IP and country through the tunnel (ipinfo.io) to prove traffic is routing through it.",
+        "default": true
+      },
+      {
+        "key": "showSparkline",
+        "type": "boolean",
+        "label": "Show traffic sparkline",
+        "description": "A one-minute chart of tunnel throughput in the panel.",
+        "default": true
+      },
+      {
+        "key": "units",
+        "type": "enum",
+        "label": "Rate units",
+        "description": "Show throughput in bytes or bits per second.",
+        "options": [
+          "bytes",
+          "bits"
+        ],
+        "default": "bytes"
+      }
+    ]
   }
 }
